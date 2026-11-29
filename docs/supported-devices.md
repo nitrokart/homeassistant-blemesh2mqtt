@@ -2,7 +2,7 @@
 
 ## Compatibility summary
 
-This add-on supports **Bluetooth Mesh lights**, not every device that uses Bluetooth. The light must be provisionable onto a Bluetooth Mesh network and expose compatible Bluetooth Mesh SIG lighting server models.
+This add-on supports **Bluetooth Mesh lights and on/off switches**, not every device that uses Bluetooth. Devices must be provisionable onto a Bluetooth Mesh network and expose compatible Bluetooth Mesh SIG server models.
 
 | Device or model                                                                                                                | Status                                                                       | Expected controls                                                       |
 | ------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
@@ -19,9 +19,9 @@ There is not yet a verified, SKU-by-SKU compatibility list. Do not assume that e
 - Bluetooth Low Energy devices that do not use Bluetooth Mesh.
 - Zigbee, Wi-Fi, and vendor-specific mesh products.
 - RGB/color control and other vendor-specific lighting features.
-- Non-light device types as controllable Home Assistant entities.
+- Non-light devices without a Generic OnOff Server as controllable Home Assistant entities.
 
-The add-on may show an unrecognized node as **generic**. Changing its type to **light** only changes how the add-on treats it; it does not add support for an incompatible protocol or model.
+Choose **light** for lights or **switch** for on/off plugs when onboarding. The type remains fixed after onboarding; selecting a type does not add support for an incompatible protocol or model.
 
 ## Report a device
 

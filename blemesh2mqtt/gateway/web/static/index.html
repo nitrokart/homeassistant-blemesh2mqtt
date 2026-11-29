@@ -1409,7 +1409,7 @@
                   <select class="form-select" name="type" id="form-prov-type" required>
                     <!-- Options populated from state.node_types -->
                   </select>
-                  <span class="form-hint">Choose "light" for bulbs, dimmers and tunable drivers.</span>
+                  <span class="form-hint">Choose "light" for bulbs and dimmers, or "switch" for on/off plugs. The type is fixed after onboarding.</span>
                 </div>
                 <div class="form-field" style="justify-content:center;">
                   <label class="form-label">Mesh Relay Function</label>
@@ -1646,7 +1646,6 @@ const JOB_DESCRIPTIONS = {
   brightness: "Setting brightness level",
   color_temperature: "Adjusting color temperature",
   rename: "Saving friendly name",
-  type: "Updating node type",
   relay: "Updating mesh relay configuration",
   diagnose: "Measuring confirmed RTT latency and hop distance",
   remove: "Removing node from mesh",
@@ -1886,9 +1885,7 @@ function renderDevices(state) {
               <span class="toggle-switch"></span>
               <span>Mesh Relay Repeater</span>
             </label>
-            <select class="form-select" style="height:32px; font-size:12px; width:110px;" ${running ? 'disabled' : ''} onchange="setType('${node.uuid}', this.value)">
-              ${(state.node_types || ['light', 'generic']).map(t => `<option value="${t}" ${t === node.type ? 'selected' : ''}>${t}</option>`).join('')}
-            </select>
+            <span style="font-size:12px; color:var(--text-muted);">Type: ${escapeHtml(node.type)}</span>
           </div>
 
           <div class="tech-actions">
@@ -2052,10 +2049,6 @@ function debouncedSetColorTemp(uuid, mireds) {
 
 async function setRelay(uuid, relay) {
   await runAction(() => api("POST", `api/nodes/${uuid}/relay`, { relay }));
-}
-
-async function setType(uuid, type) {
-  await runAction(() => api("POST", `api/nodes/${uuid}/type`, { type }));
 }
 
 async function runDiagnose(uuid) {

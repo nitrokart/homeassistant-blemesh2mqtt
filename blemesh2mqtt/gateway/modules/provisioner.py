@@ -226,9 +226,6 @@ class ProvisionerModule(Module):
                 raise
             logging.warning(f"Node {node} did not accept relay=off, ignoring")
 
-        # try to set node type from Home Assistant
-        node.type = node.config.optional("type", node.type)
-
         node.configured = True
         self.app.nodes.persist()
 
