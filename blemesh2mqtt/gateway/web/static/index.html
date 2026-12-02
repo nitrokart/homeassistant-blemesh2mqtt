@@ -1737,6 +1737,8 @@ function renderDevices(state) {
   const seen = new Set();
   nodes.forEach((node, index) => {
     const isLight = node.type === "light";
+    const isSwitch = node.type === "switch";
+    const hasLightingControls = node.supports_brightness || node.supports_temperature;
     const isOn = node.on === true;
     const isTechOpen = openTechDrawers.has(node.uuid);
     const isRenaming = renamingNodes.has(node.uuid);
@@ -1773,8 +1775,8 @@ function renderDevices(state) {
       <div class="device-card-glow"></div>
       <div class="device-card-head">
         <div class="device-identity">
-          <div class="device-avatar" title="${isLight ? 'Smart Light' : 'Generic Device'}">
-            ${isLight ? '💡' : '🎛️'}
+          <div class="device-avatar" title="${isLight ? 'Smart Light' : isSwitch ? 'Switch or Plug' : 'Generic Device'}">
+            ${isLight ? '💡' : isSwitch ? '🔌' : '🎛️'}
           </div>
           <div class="device-meta">
             ${!isRenaming ? `
@@ -1797,7 +1799,7 @@ function renderDevices(state) {
             <div class="device-tags">
               <span class="tag ${node.ready ? 'ready' : ''}">${node.ready ? 'Online' : (node.configured ? 'Starting' : 'Configuring')}</span>
               <span class="tag">Addr ${escapeHtml(node.unicast)}</span>
-              ${node.relay ? '<span class="tag relay">Relay Active</span>' : ''}
+              ${node.relay ? '<span class="tag relay">🔁 Relay Active</span>' : ''}
             </div>
           </div>
         </div>
@@ -1810,7 +1812,8 @@ function renderDevices(state) {
         ` : ''}
       </div>
 
-      <div class="device-card-controls">
+      ${hasLightingControls ? `
+        <div class="device-card-controls">
         ${node.supports_brightness ? `
           <div class="control-group">
             <div class="control-label-row">
@@ -1840,7 +1843,8 @@ function renderDevices(state) {
             </div>
           </div>
         ` : ''}
-      </div>
+        </div>
+      ` : ''}
 
       <div class="device-card-foot">
         <span style="font-family:var(--font-mono); color:var(--text-muted); font-size:11px;" title="UUID: ${node.uuid}">

@@ -20,9 +20,11 @@ The light may have left pairing mode or may not have received the provisioning r
 
 Set the add-on option `io` to `generic`. Ensure the Home Assistant Bluetooth integration is not using the onboard adapter. The `auto` backend may fail with the onboard controller.
 
-## Lights stay on "Starting" after an add-on restart
+## Devices stay on "Starting" after an add-on restart
 
 Node model discovery uses Bluetooth Mesh configuration messages. The gateway now binds nodes one at a time, retries composition discovery once, and reuses a previously received composition if the node does not answer. Check the gateway log for `Requesting composition`, `Received composition`, or `Using cached composition` entries. If a node has no cached composition and both radio attempts fail, move it closer to the gateway or a known working relay and restart the add-on.
+
+Use **Tech Specs → Diagnose** to check whether the node answers mesh probes. A result of `0/8` means the gateway received no probe replies at that time; check that the device is powered and within range of the gateway or a known working relay before retrying configuration. Repeated add-on restarts do not restore a missing radio path.
 
 ## Reconfigure gets no response from a device
 
@@ -33,11 +35,12 @@ If reconfiguration times out while adding the application key or fetching compos
 - Reconfigure the intermediate light first if you just enabled its relay setting, then retry the unreachable device.
 - A relay setting on the unreachable device itself cannot restore the route to that device; it must first receive the configuration message.
 
-## Light is missing from Home Assistant
+## Device is missing from Home Assistant
 
 - Check that the MQTT broker is running and the Home Assistant MQTT integration is configured.
 - Check the **Settings** tab in the BLE Mesh panel to ensure the MQTT broker shows as **Connected**.
-- A device configured as `generic` is not exposed as a controllable light. In the **Devices** tab, expand **Tech Specs** and change the type to **light** only if it is a compatible Bluetooth Mesh light.
+- Choose the device type during onboarding: `light` for a supported Bluetooth Mesh light, or `switch` for an on/off plug or device with a Generic OnOff Server. A device configured as `generic` is not exposed as a controllable Home Assistant entity. The type is fixed after onboarding.
+- If a device was provisioned with the wrong type, remove it from the **Devices** tab and provision it again with the correct type. **Remove** resets the device over the mesh; if it is unreachable, use **Force Remove** and factory-reset it manually before provisioning again.
 
 ## Controls are missing
 

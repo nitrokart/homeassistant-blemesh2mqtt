@@ -2,9 +2,9 @@
 
 ## Home Assistant entities
 
-When provisioning succeeds and MQTT is connected, supported lights are published through MQTT discovery as Home Assistant devices and `light.<name>` entities. Home Assistant discovers the entities automatically; add them to dashboards from Home Assistant.
+When provisioning succeeds and MQTT is connected, supported lights and on/off switches are published through MQTT discovery as Home Assistant devices and `light.<name>` or `switch.<name>` entities. Home Assistant discovers the entities automatically; add them to dashboards from Home Assistant.
 
-The entity exposes on/off and, if the light advertises the relevant Bluetooth Mesh models, brightness and color temperature. RGB/color controls are not implemented. See [supported devices](supported-devices.md) for the model-to-control mapping.
+Lights expose on/off and, if they advertise the relevant Bluetooth Mesh models, brightness and color temperature. Switches expose on/off only. RGB/color controls are not implemented. See [supported devices](supported-devices.md) for the model-to-control mapping.
 
 ## Manage paired devices and mesh network
 
@@ -18,16 +18,17 @@ The **BLE Mesh** panel uses a modern tabbed layout (inspired by Zigbee2MQTT and 
   - **Hop Distance:** measured hop count from the gateway.
   - **Default TTL & Network Transmit:** configured packet transmit and retransmit parameters.
   - **Mesh Relay:** toggle message re-broadcasting. Enable only on mains-powered devices to extend range; leave off for battery devices.
-  - **Device Type:** select `light` or `generic`.
+  - **Device Type:** shown here; choose `light`, `switch`, or `generic` during onboarding. The type is fixed afterward. To correct a selection, remove the device and provision it again with the right type.
   - **Diagnose:** actively probes confirmed hop distance, default TTL, network transmit parameters, and lightness ranges.
   - **Reconfigure:** re-sends keys and bindings.
   - **Remove & Force Remove:** reset and forget the device, or force-forget an unreachable device.
   - **Raw Diagnostics JSON:** view and copy unparsed BlueZ telemetry.
 
 ### 2. Mesh Topology Tab
-- **Interactive SVG graph:** displays the central Home Assistant gateway and concentric rings distinguishing direct single-hop links from multi-hop mesh paths.
+- **Interactive SVG graph:** displays the central Home Assistant gateway and hop-distance bands for provisioned nodes.
+- **Measured links:** hop counts are shown only after a successful diagnosis. Dashed grey spokes and unmeasured nodes are layout guides, not confirmed direct links.
 - **Relay repeaters:** highlights active mesh relay nodes with animated halos.
-- **Network telemetry:** provides summary metrics including total node count, active relay count, and average network round-trip time.
+- **Network telemetry:** provides summary metrics including total node count, active relay count, and average confirmed network round-trip time.
 - **Node selection:** clicking any node in the topology map highlights its link and opens its card in the Devices tab.
 
 ### 3. Add Device (Pairing Wizard)
