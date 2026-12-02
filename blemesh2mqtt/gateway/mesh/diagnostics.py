@@ -62,38 +62,35 @@ class Diagnostics:
         address = node.unicast
         report = {"at": time.time(), "address": address, "probes": {}}
 
-        async def one(opcode_get, opcode_status, key):
-            request = dict(opcode=opcode_get, params=dict())
-            status = dict(opcode=opcode_status, params=dict())
-            result = await client.get_param([address], 0, request, status, timeout=6)
-            value = result.get(address)
-            if value is None:
-                raise TimeoutError("no answer")
-            return value
+        async def one(opcode_get, opcode_status, timeout=6):
+            status = client.expect_dev(address, net_index=0, opcode=opcode_status, params={})
+            request = lambda: client.send_dev(address, net_index=0, opcode=opcode_get, params={})
+            result = await client.query(request, status, timeout=timeout)
+            return result[opcode_status.name.lower()]
 
         await self._probe(
             report,
             "default_ttl",
-            one(ConfigOpcode.CONFIG_DEFAULT_TTL_GET, ConfigOpcode.CONFIG_DEFAULT_TTL_STATUS, "ttl"),
+            one(ConfigOpcode.CONFIG_DEFAULT_TTL_GET, ConfigOpcode.CONFIG_DEFAULT_TTL_STATUS),
         )
         await self._probe(
-            report, "relay", one(ConfigOpcode.CONFIG_RELAY_GET, ConfigOpcode.CONFIG_RELAY_STATUS, "relay")
+            report, "relay", one(ConfigOpcode.CONFIG_RELAY_GET, ConfigOpcode.CONFIG_RELAY_STATUS)
         )
         await self._probe(
             report,
             "network_transmit",
-            one(ConfigOpcode.CONFIG_NETWORK_TRANSMIT_GET, ConfigOpcode.CONFIG_NETWORK_TRANSMIT_STATUS, "transmit"),
+            one(ConfigOpcode.CONFIG_NETWORK_TRANSMIT_GET, ConfigOpcode.CONFIG_NETWORK_TRANSMIT_STATUS),
         )
         await self._probe(
             report,
             "gatt_proxy",
-            one(ConfigOpcode.CONFIG_GATT_PROXY_GET, ConfigOpcode.CONFIG_GATT_PROXY_STATUS, "proxy"),
+            one(ConfigOpcode.CONFIG_GATT_PROXY_GET, ConfigOpcode.CONFIG_GATT_PROXY_STATUS),
         )
         await self._probe(
-            report, "friend", one(ConfigOpcode.CONFIG_FRIEND_GET, ConfigOpcode.CONFIG_FRIEND_STATUS, "friend")
+            report, "friend", one(ConfigOpcode.CONFIG_FRIEND_GET, ConfigOpcode.CONFIG_FRIEND_STATUS)
         )
         await self._probe(
-            report, "beacon", one(ConfigOpcode.CONFIG_BEACON_GET, ConfigOpcode.CONFIG_BEACON_STATUS, "beacon")
+            report, "beacon", one(ConfigOpcode.CONFIG_BEACON_GET, ConfigOpcode.CONFIG_BEACON_STATUS)
         )
 
         await self._probe(report, "hops", self._measure_hops(client, address))
@@ -116,7 +113,7 @@ class Diagnostics:
                 return value
 
             async def present():
-                result = await lightness.get_lightness([address], app_index)
+                result = await lightness.get_lightness([address], app_index, timeout=6)
                 value = result.get(address)
                 if value is None or isinstance(value, BaseException):
                     raise TimeoutError("no answer")
@@ -144,10 +141,7 @@ class Diagnostics:
         for _ in range(LINK_PINGS):
             started = time.monotonic()
             try:
-                await asyncio.wait_for(
-                    one(ConfigOpcode.CONFIG_DEFAULT_TTL_GET, ConfigOpcode.CONFIG_DEFAULT_TTL_STATUS, "ttl"),
-                    LINK_TIMEOUT,
-                )
+                await one(ConfigOpcode.CONFIG_DEFAULT_TTL_GET, ConfigOpcode.CONFIG_DEFAULT_TTL_STATUS, LINK_TIMEOUT)
                 rtts.append(round((time.monotonic() - started) * 1000))
             except Exception:
                 pass

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.40
+- Stop diagnostic requests when a device does not respond, preventing lingering retries.
+- Add on/off-only switch support, with updated onboarding guidance and screenshots.
+
 ## 0.1.38
 - Fix UI flicker: device cards, logs and topology are now updated in place and only when their content changed.
 - Topology no longer draws unmeasured nodes as a direct 1-hop link; they are shown grey with "hops not measured".
