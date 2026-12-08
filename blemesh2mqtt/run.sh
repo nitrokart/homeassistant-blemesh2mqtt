@@ -41,18 +41,6 @@ s = socket.socket(31, socket.SOCK_RAW, 1)
 fcntl.ioctl(s, 0x400448CA, int(sys.argv[1]))
 print("hci%s brought down" % sys.argv[1])
 PY
-else
-    # the kernel mgmt backend can only send mesh packets while the adapter is powered
-    python3 - "$ADAPTER" <<'PY' || echo "could not power up hci${ADAPTER}" >&2
-import fcntl, socket, sys
-s = socket.socket(31, socket.SOCK_RAW, 1)
-try:
-    fcntl.ioctl(s, 0x400448C9, int(sys.argv[1]))
-except OSError as e:
-    if e.errno != 16 and e.errno != 114:  # EBUSY / EALREADY: already up
-        raise
-print("hci%s brought up" % sys.argv[1])
-PY
 fi
 
 # the mesh daemon needs exclusive access to the adapter
