@@ -1,5 +1,5 @@
 name: Bluetooth Mesh to MQTT
-version: 0.1.43
+version: 0.1.44-test3
 slug: blemesh2mqtt
 image: ghcr.io/nitrokart/{arch}-blemesh2mqtt
 description: Bridge Bluetooth Mesh lights (e.g. Ledvance) to Home Assistant via MQTT
@@ -20,8 +20,10 @@ services:
 options:
   adapter: 0
   io: auto
+  bluez: builtin
   log_level: info
 schema:
   adapter: int(0,9)
   io: list(auto|generic|mgmt)
+  bluez: list(builtin|distro)
   log_level: list(debug|info|warning|error)

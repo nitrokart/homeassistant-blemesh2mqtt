@@ -5,6 +5,11 @@ MESH_IO="$(bashio::config 'io')"
 if [ -z "$MESH_IO" ] || [ "$MESH_IO" = "null" ]; then
     MESH_IO=auto
 fi
+BLUEZ_BUILD="$(bashio::config 'bluez')"
+MESHD=/opt/bluez/bin/bluetooth-meshd
+if [ "$BLUEZ_BUILD" = "distro" ]; then
+    MESHD=/usr/libexec/bluetooth/bluetooth-meshd
+fi
 LOG_LEVEL="$(bashio::config 'log_level')"
 export LOG_LEVEL
 MESH_DEBUG=()
@@ -39,7 +44,7 @@ PY
 fi
 
 # the mesh daemon needs exclusive access to the adapter
-/opt/bluez/bin/bluetooth-meshd --nodetach \
+"$MESHD" --nodetach \
     "${MESH_DEBUG[@]}" \
     --io="${MESH_IO}:hci${ADAPTER}" \
     --config=/data/meshd/config \
