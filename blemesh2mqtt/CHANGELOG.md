@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.1.43
+- Accept device-reported on/off transition targets as confirmation before the present state reaches them.
+
+## 0.1.42
+- Confirm on/off and lightness states before publishing them to Home Assistant.
+- Wait longer for slow mesh state replies during startup and control.
+- Forward Home Assistant light transition values to Bluetooth Mesh instead of fixing them at each call site.
+
+## 0.1.41
+- Recover existing on/off and lightness bindings when configuration confirmation times out but the device answers a model-status request.
+
+## 0.1.40
+- Stop diagnostic requests when a device does not respond, preventing lingering retries.
+- Add on/off-only switch support, with updated onboarding guidance and screenshots.
+
 ## 0.1.38
 - Fix UI flicker: device cards, logs and topology are now updated in place and only when their content changed.
 - Topology no longer draws unmeasured nodes as a direct 1-hop link; they are shown grey with "hops not measured".

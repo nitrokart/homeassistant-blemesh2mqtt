@@ -44,15 +44,15 @@ class Light(Generic):
     def fraction_from_lightness(self, lightness):
         return max(0.0, min(1.0, lightness / self.lightness_max))
 
-    async def turn_on(self):
-        await self.set_onoff_unack(True, transition_time=0.5)
+    async def turn_on(self, transition_time=0.5):
+        await self.set_onoff(True, transition_time)
 
-    async def turn_off(self):
-        await self.set_onoff_unack(False, transition_time=0.5)
+    async def turn_off(self, transition_time=0.5):
+        await self.set_onoff(False, transition_time)
 
-    async def set_brightness(self, brightness):
+    async def set_brightness(self, brightness, transition_time=0.5):
         if self._is_model_bound(models.LightLightnessServer):
-            await self.set_lightness_unack(brightness, transition_time=0.5)
+            await self.set_lightness_ack(brightness, transition_time)
         elif self._is_model_bound(models.LightCTLServer):
             await self.set_ctl_unack(brightness=brightness)
 
@@ -82,57 +82,40 @@ class Light(Generic):
             self._features.add(Light.BrightnessProperty)
             await self.get_ctl()
 
-    async def set_onoff_unack(self, onoff, **kwargs):
-        self.notify(Light.OnOffProperty, onoff)
-
-        client = self._app.elements[0][models.GenericOnOffClient]
-        await client.set_onoff_unack(self.unicast, self._app.app_keys[0][0], onoff, **kwargs)
-
-    async def get_onoff(self):
-        client = self._app.elements[0][models.GenericOnOffClient]
-        state = await client.get_light_status([self.unicast], self._app.app_keys[0][0])
-
-        result = state[self.unicast]
-        if result is None:
-            logging.warn(f"Received invalid result {state}")
-        elif not isinstance(result, BaseException):
-            self.notify(Light.OnOffProperty, result["present_onoff"])
-
-    async def set_lightness_unack(self, lightness, **kwargs):
-        self.notify(Light.BrightnessProperty, lightness)
-        if lightness > 0:
-            self.notify(Light.OnOffProperty, True)
-
-        client = self._app.elements[0][models.LightLightnessClient]
-        await client.set_lightness_unack(self.unicast, self._app.app_keys[0][0], lightness, **kwargs)
-
-    async def set_lightness_ack(self, lightness):
-        """Acknowledged set: logs what the device reports it applied."""
-        self.notify(Light.BrightnessProperty, lightness)
-        if lightness > 0:
-            self.notify(Light.OnOffProperty, True)
-
+    async def set_lightness_ack(self, lightness, transition_time=0.5):
+        """Publish only lightness confirmed by a device status response."""
         client = self._app.elements[0][models.LightLightnessClient]
         app_index = self._app.app_keys[0][0]
-        state = await client.set_lightness([self.unicast], lightness, app_index, timeout=5)
+        await client.set_lightness_unack(self.unicast, app_index, lightness, transition_time=transition_time)
+        state = await client.get_lightness([self.unicast], app_index, timeout=6)
         result = state.get(self.unicast)
         if result is None or isinstance(result, BaseException):
-            logging.warning(f"Lightness {lightness} on {self.unicast:04x}: no status ({result!r}), resending unacked")
-            await client.set_lightness_unack(self.unicast, app_index, lightness, transition_time=0.5)
-            return
-        logging.info(f"Lightness {lightness} on {self.unicast:04x}: device reports {result}")
+            raise TimeoutError(f"{self}: device did not confirm lightness {lightness}")
+
+        present = result.get("present_lightness")
+        target = result.get("target_lightness", present)
+        if present is None or (present != lightness and target != lightness):
+            raise TimeoutError(f"{self}: device did not confirm lightness {lightness}")
+
+        self.notify(Light.BrightnessProperty, present)
+        self.notify(Light.OnOffProperty, present > 0)
 
     async def get_lightness(self):
         client = self._app.elements[0][models.LightLightnessClient]
-        state = await client.get_lightness([self.unicast], self._app.app_keys[0][0])
+        state = await client.get_lightness([self.unicast], self._app.app_keys[0][0], timeout=6)
 
-        result = state[self.unicast]
-        if result is None:
-            logging.warn(f"Received invalid result {state}")
-        elif not isinstance(result, BaseException):
-            present = result.get("present_lightness", 0)
-            if present > 0:
-                self.notify(Light.BrightnessProperty, present)
+        result = state.get(self.unicast)
+        if result is None or isinstance(result, BaseException):
+            logging.warning(f"Could not read lightness from {self}")
+            return None
+
+        present = result.get("present_lightness")
+        if present is None:
+            logging.warning(f"Received invalid lightness state from {self}: {result}")
+            return None
+
+        self.notify(Light.BrightnessProperty, present)
+        return present
 
     async def get_lightness_range(self):
         client = self._app.elements[0][models.LightLightnessClient]

@@ -26,6 +26,7 @@ from modules.scanner import ScannerModule
 from modules.manager import ManagerModule
 
 from mesh.nodes.light import Light
+from mesh.nodes.switch import Switch
 
 LOG_BUFFER = LogBuffer()
 logging.basicConfig(level=os.environ.get("LOG_LEVEL", "info").upper(), handlers=[logging.StreamHandler(), LOG_BUFFER])
@@ -44,6 +45,7 @@ MESH_MODULES = {
 NODE_TYPES = {
     "generic": Node,
     "light": Light,
+    "switch": Switch,
 }
 
 
@@ -307,6 +309,9 @@ class MqttGateway(Application):
         await scanner.scan()
 
     async def provision(self, uuid, id, info):
+        node = self._nodes.get(uuid)
+        if node is not None and info.get("type") != node.type:
+            raise ValueError(f"Device type is fixed at onboarding ({node.type})")
         self._config.set_node(id, info)
 
         if not self._nodes.has(uuid):
@@ -337,19 +342,6 @@ class MqttGateway(Application):
         await self._try_bind_node(node)
         await self.restart_messenger()
 
-    async def set_type(self, uuid, node_type):
-        if self._nodes.get(uuid) is None:
-            raise ValueError("Unknown node")
-        mesh = self._config.optional("mesh", None) or {}
-        for node_id, info in list(mesh.items()):
-            if info.get("uuid") == str(uuid):
-                self._config.set_node(node_id, {**info, "type": node_type})
-                break
-        node = self._nodes.rebuild(uuid)
-        self._nodes.persist()
-        await self._try_bind_node(node)
-        await self.restart_messenger()
-
     async def set_relay(self, uuid, relay):
         if self._nodes.get(uuid) is None:
             raise ValueError("Unknown node")
@@ -365,10 +357,7 @@ class MqttGateway(Application):
         if not node:
             raise ValueError("Unknown node")
         if not hasattr(node, "turn_on"):
-            await self.set_type(uuid, "light")
-            node = self._nodes.get(uuid)
-            if not hasattr(node, "turn_on"):
-                raise ValueError("Device cannot be switched")
+            raise ValueError("Device cannot be switched")
         if on and isinstance(node, Light) and node.supports(Light.BrightnessProperty):
             if not node.retained(Light.BrightnessProperty, 0):
                 await node.set_brightness(node.lightness_max)
@@ -439,11 +428,12 @@ class MqttGateway(Application):
     def ui_state(self):
         nodes = []
         for node in self._nodes.all():
+            supports_onoff = isinstance(node, (Light, Switch)) and node.supports(Switch.OnOffProperty)
             supports_brightness = isinstance(node, Light) and node.supports(Light.BrightnessProperty)
             supports_temperature = isinstance(node, Light) and node.supports(Light.TemperatureProperty)
             brightness = node.retained(Light.BrightnessProperty, None) if supports_brightness else None
             temperature = node.retained(Light.TemperatureProperty, None) if supports_temperature else None
-            onoff = node.retained(Light.OnOffProperty, None) if isinstance(node, Light) else None
+            onoff = node.retained(Switch.OnOffProperty, None) if supports_onoff else None
             nodes.append(
                 {
                     "uuid": str(node.uuid),
@@ -454,7 +444,7 @@ class MqttGateway(Application):
                     "unicast": node.unicast,
                     "configured": node.configured,
                     "ready": node.ready.is_set(),
-                    "supports_onoff": isinstance(node, Light) and node.supports(Light.OnOffProperty),
+                    "supports_onoff": supports_onoff,
                     "supports_brightness": supports_brightness,
                     "supports_temperature": supports_temperature,
                     "brightness": (

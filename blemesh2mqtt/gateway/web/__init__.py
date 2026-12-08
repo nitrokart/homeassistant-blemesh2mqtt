@@ -57,7 +57,6 @@ class WebServer:
                 web.post("/api/nodes/{uuid}/brightness", self._brightness),
                 web.post("/api/nodes/{uuid}/color-temperature", self._color_temperature),
                 web.put("/api/nodes/{uuid}/name", self._rename),
-                web.post("/api/nodes/{uuid}/type", self._type),
                 web.post("/api/nodes/{uuid}/relay", self._relay),
                 web.post("/api/nodes/{uuid}/diagnose", self._diagnose),
                 web.delete("/api/nodes/{uuid}", self._remove),
@@ -163,14 +162,6 @@ class WebServer:
         if not name:
             raise ValueError("Enter a device name")
         self._app.start_job("rename", self._app.rename_node(uuid, name))
-        return web.json_response({})
-
-    async def _type(self, request):
-        uuid = _uuid(request.match_info["uuid"])
-        body = await request.json()
-        if body.get("type") not in self._node_types:
-            raise ValueError("Invalid node type")
-        self._app.start_job("type", self._app.set_type(uuid, body["type"]))
         return web.json_response({})
 
     async def _relay(self, request):

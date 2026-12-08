@@ -1409,7 +1409,7 @@
                   <select class="form-select" name="type" id="form-prov-type" required>
                     <!-- Options populated from state.node_types -->
                   </select>
-                  <span class="form-hint">Choose "light" for bulbs, dimmers and tunable drivers.</span>
+                  <span class="form-hint">Choose "light" for bulbs and dimmers, or "switch" for on/off plugs. The type is fixed after onboarding.</span>
                 </div>
                 <div class="form-field" style="justify-content:center;">
                   <label class="form-label">Mesh Relay Function</label>
@@ -1646,7 +1646,6 @@ const JOB_DESCRIPTIONS = {
   brightness: "Setting brightness level",
   color_temperature: "Adjusting color temperature",
   rename: "Saving friendly name",
-  type: "Updating node type",
   relay: "Updating mesh relay configuration",
   diagnose: "Measuring confirmed RTT latency and hop distance",
   remove: "Removing node from mesh",
@@ -1738,6 +1737,8 @@ function renderDevices(state) {
   const seen = new Set();
   nodes.forEach((node, index) => {
     const isLight = node.type === "light";
+    const isSwitch = node.type === "switch";
+    const hasLightingControls = node.supports_brightness || node.supports_temperature;
     const isOn = node.on === true;
     const isTechOpen = openTechDrawers.has(node.uuid);
     const isRenaming = renamingNodes.has(node.uuid);
@@ -1774,8 +1775,8 @@ function renderDevices(state) {
       <div class="device-card-glow"></div>
       <div class="device-card-head">
         <div class="device-identity">
-          <div class="device-avatar" title="${isLight ? 'Smart Light' : 'Generic Device'}">
-            ${isLight ? '💡' : '🎛️'}
+          <div class="device-avatar" title="${isLight ? 'Smart Light' : isSwitch ? 'Switch or Plug' : 'Generic Device'}">
+            ${isLight ? '💡' : isSwitch ? '🔌' : '🎛️'}
           </div>
           <div class="device-meta">
             ${!isRenaming ? `
@@ -1798,7 +1799,7 @@ function renderDevices(state) {
             <div class="device-tags">
               <span class="tag ${node.ready ? 'ready' : ''}">${node.ready ? 'Online' : (node.configured ? 'Starting' : 'Configuring')}</span>
               <span class="tag">Addr ${escapeHtml(node.unicast)}</span>
-              ${node.relay ? '<span class="tag relay">Relay Active</span>' : ''}
+              ${node.relay ? '<span class="tag relay">🔁 Relay Active</span>' : ''}
             </div>
           </div>
         </div>
@@ -1811,7 +1812,8 @@ function renderDevices(state) {
         ` : ''}
       </div>
 
-      <div class="device-card-controls">
+      ${hasLightingControls ? `
+        <div class="device-card-controls">
         ${node.supports_brightness ? `
           <div class="control-group">
             <div class="control-label-row">
@@ -1841,7 +1843,8 @@ function renderDevices(state) {
             </div>
           </div>
         ` : ''}
-      </div>
+        </div>
+      ` : ''}
 
       <div class="device-card-foot">
         <span style="font-family:var(--font-mono); color:var(--text-muted); font-size:11px;" title="UUID: ${node.uuid}">
@@ -1886,9 +1889,7 @@ function renderDevices(state) {
               <span class="toggle-switch"></span>
               <span>Mesh Relay Repeater</span>
             </label>
-            <select class="form-select" style="height:32px; font-size:12px; width:110px;" ${running ? 'disabled' : ''} onchange="setType('${node.uuid}', this.value)">
-              ${(state.node_types || ['light', 'generic']).map(t => `<option value="${t}" ${t === node.type ? 'selected' : ''}>${t}</option>`).join('')}
-            </select>
+            <span style="font-size:12px; color:var(--text-muted);">Type: ${escapeHtml(node.type)}</span>
           </div>
 
           <div class="tech-actions">
@@ -2052,10 +2053,6 @@ function debouncedSetColorTemp(uuid, mireds) {
 
 async function setRelay(uuid, relay) {
   await runAction(() => api("POST", `api/nodes/${uuid}/relay`, { relay }));
-}
-
-async function setType(uuid, type) {
-  await runAction(() => api("POST", `api/nodes/${uuid}/type`, { type }));
 }
 
 async function runDiagnose(uuid) {

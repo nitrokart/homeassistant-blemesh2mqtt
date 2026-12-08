@@ -67,14 +67,18 @@ class GenericLightBridge(HassMqttBridge):
         await self._messenger.publish(self.component, node, "state", message, retain=True)
 
     async def _mqtt_set(self, node, payload):
+        transition_time = payload.get("transition", 0.5)
         if "color_temp" in payload:
             await node.set_mireds(payload["color_temp"])
         if "brightness" in payload:
-            await node.set_brightness(node.lightness_from_fraction(payload["brightness"] / 255))
+            await node.set_brightness(
+                node.lightness_from_fraction(payload["brightness"] / 255),
+                transition_time=transition_time,
+            )
         elif payload.get("state") == "ON":
-            await node.turn_on()
+            await node.turn_on(transition_time=transition_time)
         if payload.get("state") == "OFF":
-            await node.turn_off()
+            await node.turn_off(transition_time=transition_time)
 
     async def _notify_onoff(self, node, onoff):
         await self._state(node, onoff)

@@ -15,7 +15,7 @@
 </p>
 
 <p align="center">
-  <strong>Local Bluetooth Mesh lighting bridge for Home Assistant via MQTT discovery.</strong><br>
+  <strong>Local Bluetooth Mesh lighting and switch bridge for Home Assistant via MQTT discovery.</strong><br>
   Pair, control, diagnose, and visualize your mesh network entirely locally — <strong>100% offline, zero vendor clouds, and no proprietary phone apps required.</strong>
 </p>
 
@@ -25,13 +25,30 @@
 
 ---
 
+## Screenshots
+
+<p align="center">
+  <img src="docs/images/device-dashboard.png" alt="BLE Mesh light dashboard with anonymized device names" width="900">
+</p>
+
+<p align="center">
+  <img src="docs/images/pairing-wizard.png" alt="Bluetooth Mesh pairing wizard preparation step" width="900">
+</p>
+
+<p align="center">
+  <img src="docs/images/mesh-topology.png" alt="Mesh topology with anonymized nodes and unmeasured hop counts" width="900"><br>
+  <em>Hop counts are unmeasured; dashed spokes show layout only, not confirmed links.</em>
+</p>
+
+---
+
 ## ✨ Features
 
-- 💡 **Local Lighting Control:** Native Home Assistant discovery for on/off, smooth brightness dimming, and tunable color temperature (Kelvin / Mireds).
+- 💡 **Local Device Control:** Native Home Assistant discovery for on/off switches and lights, including smooth brightness dimming and tunable color temperature (Kelvin / Mireds) where supported.
 - 🎛️ **Zigbee2MQTT-Style Web Panel:** Clean, tabbed Ingress interface built for both everyday smart home users and engineers:
-  - **Devices Dashboard:** Tactile on/off toggles, responsive brightness/temp sliders, and inline pencil rename.
+  - **Devices Dashboard:** Tactile on/off toggles, light-only brightness/temp sliders, and inline pencil rename; switches expose on/off only.
   - **Engineer Inspector ("Tech Specs"):** Slide-out drawer with confirmed round-trip time (RTT), measured hop distances, default TTL, network transmit parameters, and raw JSON telemetry.
-  - **Interactive Mesh Topology Map:** Dynamic SVG network graph visualizing direct (1-hop) and multi-hop paths, with rotating halos for active mesh relay repeaters.
+  - **Interactive Mesh Topology Map:** Dynamic SVG network graph with hop-distance bands and rotating halos for active relays. Hops are shown as measured only after diagnosis; dashed spokes for unmeasured nodes are layout guides, not confirmed links.
   - **Pairing Wizard:** Guided 3-step provisioning flow with radar scan animation and live 4-bar RSSI signal strength meters (dBm).
   - **Live Gateway Logs:** Streaming console with real-time text & regex search, level filters (`Error`, `Warn`, `Info`), and one-click clipboard copy.
 - 🔁 **Mesh Relay Management:** Turn mains-powered bulbs and drivers into mesh repeaters to extend network coverage across your home.
@@ -72,24 +89,26 @@
 
 ---
 
-## 💡 Pairing Your First Light
+## 💡 Pairing Your First Device
 
-1. **Put the light in pairing mode:** Turn the physical power switch **OFF and ON 3 to 5 times** until the light starts blinking or pulsing rapidly (refer to your bulb's user manual).
+1. **Put the device in pairing mode:** Follow the manufacturer's reset instructions; for many bulbs, turn the physical power switch **OFF and ON 3 to 5 times** until the light starts blinking or pulsing rapidly.
 2. Keep the light powered and within 2–3 meters of the Home Assistant host during pairing.
 3. Open the **BLE Mesh** panel, switch to the **Add Device** tab, and click **Start Discovery Scan (10s)**.
 4. When your device appears in the discovered list, click **Configure & Pair**.
-5. Give the device a friendly name (e.g. *Living Room Lamp*), select `light`, and choose whether to enable **Mesh Relay** (recommended for always-powered lights).
-6. Click **Provision into Mesh**. Once complete, Home Assistant will automatically discover the entity as `light.<name>` via MQTT!
+5. Give the device a friendly name (e.g. *Living Room Lamp*) and choose its type: `light` for a supported light or `switch` for an on/off plug. The type is fixed after onboarding; remove and reprovision the device to correct a wrong selection.
+6. Choose whether to enable **Mesh Relay** (recommended for always-powered devices).
+7. Click **Provision into Mesh**. Home Assistant will discover a `light.<name>` or `switch.<name>` entity through MQTT.
 
 ---
 
 ## 🔍 Hardware Compatibility
 
-This add-on works with devices implementing standard **Bluetooth Mesh SIG lighting server models**:
+This add-on works with devices implementing standard **Bluetooth Mesh SIG lighting and Generic OnOff server models**:
 
 | Device / Model Profile | Expected Controls | Status |
 | :--- | :--- | :--- |
 | **Ledvance E27 Smart+ Bluetooth Mesh Bulb** | On/Off, Brightness (1–100%) | ✅ Tested & Confirmed |
+| **Sengled Bluetooth Mesh Plug B1C-NB7** | On/Off | ✅ Tested |
 | **Generic OnOff Server** (`0x1000`) | On / Off | ✅ Supported |
 | **Light Lightness Server** (`0x1300`) | On / Off, Brightness | ✅ Supported |
 | **Light CTL Server** (`0x1303`) | Brightness, Color Temp (Kelvin/Mireds) | ✅ Supported |

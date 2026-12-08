@@ -28,15 +28,12 @@ class NodeManager:
     def _make_node(self, uuid, info, node_config=None):
         typename = info.get("type")
 
-        # check if the user changed the node type in the configuration
-        # this needs to be done here, before the actual node class is instanciated
         if node_config:
             user_typename = node_config.optional("type", typename)
             if user_typename != typename:
-                logging.warning(f'Node type changed for {uuid} from "{typename}" to "{user_typename}"')
-
-                typename = user_typename
-                info["type"] = typename
+                logging.warning(
+                    'Ignoring configured type "%s" for %s; onboarded type is "%s"', user_typename, uuid, typename
+                )
 
         if typename is None or typename not in self._types:
             raise Exception(f'Invalid node type "{typename}" for {uuid}')
@@ -52,7 +49,7 @@ class NodeManager:
 
     def persist(self):
         # TODO: maybe update store instead of recreating it
-        # this is currently neccessary to reflect deletions
+        # this is currently necessary to reflect deletions
         self._store.reset()
 
         for node in self._nodes.values():
@@ -65,7 +62,9 @@ class NodeManager:
         self._nodes[str(node.uuid)] = node
 
     def create(self, uuid, info):
-        self.add(self._make_node(uuid, info))
+        node_config = self._config.node_config(uuid)
+        info = {**info, "type": node_config.optional("type", info.get("type"))}
+        self.add(self._make_node(uuid, info, node_config))
 
     def rebuild(self, uuid):
         """
