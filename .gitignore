@@ -5,3 +5,8 @@ __pycache__/
 blemesh2mqtt/gateway/config.yaml
 blemesh2mqtt/gateway/store.yaml
 blemesh2mqtt/gateway/store.bak.yaml
+
+# local development & deployment scripts
+scripts/
+*.local.sh
+
