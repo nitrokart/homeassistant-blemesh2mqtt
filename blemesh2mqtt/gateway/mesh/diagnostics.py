@@ -73,9 +73,7 @@ class Diagnostics:
             "default_ttl",
             one(ConfigOpcode.CONFIG_DEFAULT_TTL_GET, ConfigOpcode.CONFIG_DEFAULT_TTL_STATUS),
         )
-        await self._probe(
-            report, "relay", one(ConfigOpcode.CONFIG_RELAY_GET, ConfigOpcode.CONFIG_RELAY_STATUS)
-        )
+        await self._probe(report, "relay", one(ConfigOpcode.CONFIG_RELAY_GET, ConfigOpcode.CONFIG_RELAY_STATUS))
         await self._probe(
             report,
             "network_transmit",
@@ -86,12 +84,8 @@ class Diagnostics:
             "gatt_proxy",
             one(ConfigOpcode.CONFIG_GATT_PROXY_GET, ConfigOpcode.CONFIG_GATT_PROXY_STATUS),
         )
-        await self._probe(
-            report, "friend", one(ConfigOpcode.CONFIG_FRIEND_GET, ConfigOpcode.CONFIG_FRIEND_STATUS)
-        )
-        await self._probe(
-            report, "beacon", one(ConfigOpcode.CONFIG_BEACON_GET, ConfigOpcode.CONFIG_BEACON_STATUS)
-        )
+        await self._probe(report, "friend", one(ConfigOpcode.CONFIG_FRIEND_GET, ConfigOpcode.CONFIG_FRIEND_STATUS))
+        await self._probe(report, "beacon", one(ConfigOpcode.CONFIG_BEACON_GET, ConfigOpcode.CONFIG_BEACON_STATUS))
 
         await self._probe(report, "hops", self._measure_hops(client, address))
         report["link"] = await self._measure_link(one)
