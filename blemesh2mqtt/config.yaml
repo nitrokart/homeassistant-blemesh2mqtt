@@ -20,8 +20,10 @@ services:
 options:
   adapter: 0
   io: auto
+  bluez: builtin
   log_level: info
 schema:
   adapter: int(0,9)
   io: list(auto|generic|mgmt)
+  bluez: list(builtin|distro)
   log_level: list(debug|info|warning|error)

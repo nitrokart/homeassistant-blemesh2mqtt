@@ -5,6 +5,9 @@ configuration:
   io:
     name: Mesh I/O backend
     description: auto (default), generic (raw HCI) or mgmt (kernel management interface). Raspberry Pi onboard Bluetooth needs generic.
+  bluez:
+    name: BlueZ mesh daemon
+    description: builtin (default) is the patched BlueZ 5.87 build. distro is the stock Debian BlueZ 5.66 mesh daemon, which some USB adapters need for provisioning.
   log_level:
     name: Log level
     description: Use debug when reporting a problem. It also enables the BlueZ mesh and btmon traces.
