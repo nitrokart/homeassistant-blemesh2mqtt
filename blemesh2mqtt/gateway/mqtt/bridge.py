@@ -62,7 +62,10 @@ class HassMqttBridge:
                         logging.warning(f"Missing handler for command {command}")
                     continue
 
-                await handler(node, payload)
+                try:
+                    await handler(node, payload)
+                except TimeoutError as error:
+                    logging.warning(f"Mesh state was not confirmed for {node} after MQTT {command}: {error}")
 
     async def config(self, node):
         """

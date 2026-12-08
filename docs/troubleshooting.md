@@ -24,6 +24,8 @@ Set the add-on option `io` to `generic`. Ensure the Home Assistant Bluetooth int
 
 Node model discovery uses Bluetooth Mesh configuration messages. The gateway now binds nodes one at a time, retries composition discovery once, and reuses a previously received composition if the node does not answer. Check the gateway log for `Requesting composition`, `Received composition`, or `Using cached composition` entries. If a node has no cached composition and both radio attempts fail, move it closer to the gateway or a known working relay and restart the add-on.
 
+If an on/off or lightness binding confirmation times out, the gateway also checks for a model-status reply using the application key. A reply verifies the existing binding and is logged as `existing binding verified by model status`; without a reply, the device remains unavailable.
+
 Use **Tech Specs → Diagnose** to check whether the node answers mesh probes. A result of `0/8` means the gateway received no probe replies at that time; check that the device is powered and within range of the gateway or a known working relay before retrying configuration. Repeated add-on restarts do not restore a missing radio path.
 
 ## Reconfigure gets no response from a device

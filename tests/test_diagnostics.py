@@ -74,9 +74,7 @@ class DiagnosticTests(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(report["reachable"])
         self.assertEqual(report["probes"]["default_ttl"]["value"], {"data": 7})
         self.assertEqual(report["link"]["received"], LINK_PINGS)
-        client.send_dev.assert_any_await(
-            5, net_index=0, opcode=ConfigOpcode.CONFIG_DEFAULT_TTL_GET, params={}
-        )
+        client.send_dev.assert_any_await(5, net_index=0, opcode=ConfigOpcode.CONFIG_DEFAULT_TTL_GET, params={})
 
 
 if __name__ == "__main__":

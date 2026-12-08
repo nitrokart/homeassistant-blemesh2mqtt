@@ -66,6 +66,45 @@ class Generic(Node):
         """
         return model in self._bound_models
 
+    async def _get_onoff_status(self):
+        client = self._app.elements[0][models.GenericOnOffClient]
+        state = await client.get_light_status([self.unicast], self._app.app_keys[0][0], timeout=6)
+        result = state.get(self.unicast)
+        if result is None or isinstance(result, BaseException):
+            logging.warning(f"Could not read on/off state from {self}")
+            return
+
+        if result.get("present_onoff") is None:
+            logging.warning(f"Received invalid on/off state from {self}: {result}")
+            return None
+
+        return result
+
+    async def get_onoff(self):
+        result = await self._get_onoff_status()
+        if result is None:
+            return None
+
+        onoff = result.get("present_onoff")
+        self.notify("onoff", onoff)
+        return onoff
+
+    async def set_onoff(self, onoff, transition_time=0.5):
+        client = self._app.elements[0][models.GenericOnOffClient]
+        app_index = self._app.app_keys[0][0]
+        await client.set_onoff_unack(self.unicast, app_index, onoff, transition_time=transition_time)
+
+        status = await self._get_onoff_status()
+        if status is None:
+            raise TimeoutError(f"{self}: requested on/off state was not confirmed")
+
+        present = status.get("present_onoff")
+        target = status.get("target_onoff")
+        confirmed = target if target is not None else present
+        self.notify("onoff", confirmed if confirmed == onoff else present)
+        if confirmed != onoff:
+            raise TimeoutError(f"{self}: requested on/off state was not confirmed")
+
     async def fetch_composition(self):
         """
         Fetch the composition data
@@ -138,9 +177,29 @@ class Generic(Node):
 
         # configure model
         client = self._app.elements[0][models.ConfigClient]
-        await client.bind_app_key(
-            self.unicast, net_index=0, element_address=self.unicast, app_key_index=self._app.app_keys[0][0], model=model
-        )
+        app_index = self._app.app_keys[0][0]
+        try:
+            await client.bind_app_key(
+                self.unicast, net_index=0, element_address=self.unicast, app_key_index=app_index, model=model
+            )
+        except asyncio.TimeoutError:
+            probes = {
+                models.GenericOnOffServer: (models.GenericOnOffClient, "get_light_status", "present_onoff"),
+                models.LightLightnessServer: (models.LightLightnessClient, "get_lightness", "present_lightness"),
+            }
+            probe = probes.get(model)
+            if probe is None:
+                raise
+            probe_client, getter, field = probe
+            response = await getattr(self._app.elements[0][probe_client], getter)([self.unicast], app_index, timeout=3)
+            status = response.get(self.unicast)
+            if not isinstance(status, dict) or field not in status:
+                raise
+            logging.warning(
+                "Binding confirmation timed out for %s on %s; existing binding verified by model status",
+                model,
+                self,
+            )
         self._bound_models.add(model)
 
         logging.info(f"{self} bound {model}")
