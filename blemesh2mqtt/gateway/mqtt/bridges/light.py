@@ -62,6 +62,7 @@ class GenericLightBridge(HassMqttBridge):
             raw_b = node.retained(Light.BrightnessProperty, node.lightness_max)
             message["brightness"] = max(1, round(node.fraction_from_lightness(raw_b) * 255))
         if onoff and node.supports(Light.TemperatureProperty):
+            message["color_mode"] = "color_temp"
             message["color_temp"] = round(1000000 / node.retained(Light.TemperatureProperty, 4000))
 
         await self._messenger.publish(self.component, node, "state", message, retain=True)

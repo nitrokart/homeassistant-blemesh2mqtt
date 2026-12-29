@@ -129,13 +129,18 @@ class Generic(Node):
             else:
                 # TODO: multi page composition data support
                 node_data = data.get(self.unicast) if isinstance(data, dict) else None
-                page_zero = node_data.get("zero") if isinstance(node_data, dict) else None
+                page_zero = (node_data.get("zero") or node_data.get("data")) if isinstance(node_data, dict) else None
                 page_zero = self._plain(page_zero) if page_zero is not None else None
                 if self._valid_composition(page_zero):
                     self.composition = page_zero
                     self._composition = Composition(page_zero)
                     self._app.nodes.persist()
-                    logging.info("Received composition from %s (%s element(s))", self, len(page_zero["elements"]))
+                    logging.info(
+                        "Received composition (page %s) from %s (%s element(s))",
+                        int(node_data["page"]) if "page" in node_data else "?",
+                        self,
+                        len(page_zero["elements"]),
+                    )
                     return
 
                 logging.warning("No valid composition data received for %s (attempt %s/2)", self, attempt)
